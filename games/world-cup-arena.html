@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>World Cup Arena — Flags Challenge | Games by North</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--surface:#17232c;--mint:#b7f7e5;--cyan:#54c8d9;--ember:#ffb86b;--text:#f3f7f6;--muted:#a7b8bd}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+body{display:flex;flex-direction:column;min-height:100dvh}
+header{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(215,235,239,.13);background:rgba(16,24,32,.9)}
+header a{color:var(--mint);text-decoration:none;font-size:13px;font-weight:700}
+h1{font-size:15px;letter-spacing:-.3px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:22px}
+.score{font-size:13px;color:var(--muted);letter-spacing:.5px}
+.flag-box{width:min(320px,86vw);aspect-ratio:3/2;border-radius:18px;background:var(--surface);border:1px solid rgba(215,235,239,.15);display:grid;place-items:center;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.flag-box img{width:100%;height:100%;object-fit:cover}
+.question{font-size:18px;font-weight:700;text-align:center;max-width:360px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(360px,92vw)}
+button.opt{padding:14px 12px;border-radius:14px;border:1px solid rgba(215,235,239,.18);background:rgba(23,35,44,.9);color:var(--text);font-size:14px;font-weight:650;cursor:pointer;transition:border-color .15s,transform .12s}
+button.opt:hover{border-color:var(--cyan);transform:translateY(-1px)}
+button.opt.correct{border-color:#4ade80;background:rgba(74,222,128,.12)}
+button.opt.wrong{border-color:#f87171;background:rgba(248,113,113,.12)}
+button.opt:disabled{pointer-events:none;opacity:.85}
+.progress{width:min(360px,92vw);height:6px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--mint));width:0;transition:width .3s}
+footer{padding:12px;text-align:center;font-size:11px;color:var(--muted)}
+.result{text-align:center;display:none;flex-direction:column;gap:16px;align-items:center}
+.result h2{font-size:28px}
+.result p{color:var(--muted)}
+.btn{padding:12px 22px;border-radius:12px;border:none;background:var(--mint);color:#0a1218;font-weight:800;cursor:pointer;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌍 World Cup Arena</h1>
+  <a href="/">← Games by North</a>
+</header>
+<main id="game">
+  <div class="score" id="score">Score: 0 · Round 1/10</div>
+  <div class="progress"><span id="bar"></span></div>
+  <div class="flag-box" id="flagBox"><img id="flagImg" alt="Flag" src=""></div>
+  <p class="question" id="q">Which country does this flag belong to?</p>
+  <div class="options" id="opts"></div>
+</main>
+<div class="result" id="result">
+  <h2 id="finalTitle">Nice work!</h2>
+  <p id="finalScore"></p>
+  <button class="btn" id="replay">Play again</button>
+  <a class="btn" href="/" style="background:transparent;border:1px solid var(--mint);color:var(--mint);text-decoration:none">Back to studio</a>
+</div>
+<footer>GAMES BY NORTH · Quick flag challenge</footer>
+<script>
+const COUNTRIES = [
+  {c:"Argentina",cc:"ar"},{c:"Brazil",cc:"br"},{c:"France",cc:"fr"},{c:"Germany",cc:"de"},
+  {c:"Spain",cc:"es"},{c:"England",cc:"gb-eng"},{c:"Portugal",cc:"pt"},{c:"Netherlands",cc:"nl"},
+  {c:"Italy",cc:"it"},{c:"Belgium",cc:"be"},{c:"Croatia",cc:"hr"},{c:"Uruguay",cc:"uy"},
+  {c:"Mexico",cc:"mx"},{c:"USA",cc:"us"},{c:"Canada",cc:"ca"},{c:"Japan",cc:"jp"},
+  {c:"South Korea",cc:"kr"},{c:"Australia",cc:"au"},{c:"Morocco",cc:"ma"},{c:"Senegal",cc:"sn"},
+  {c:"Nigeria",cc:"ng"},{c:"Ghana",cc:"gh"},{c:"Cameroon",cc:"cm"},{c:"Egypt",cc:"eg"},
+  {c:"Saudi Arabia",cc:"sa"},{c:"Qatar",cc:"qa"},{c:"Iran",cc:"ir"},{c:"Poland",cc:"pl"},
+  {c:"Switzerland",cc:"ch"},{c:"Denmark",cc:"dk"},{c:"Sweden",cc:"se"},{c:"Serbia",cc:"rs"},
+  {c:"Colombia",cc:"co"},{c:"Chile",cc:"cl"},{c:"Peru",cc:"pe"},{c:"Ecuador",cc:"ec"},
+  {c:"Costa Rica",cc:"cr"},{c:"Tunisia",cc:"tn"},{c:"Algeria",cc:"dz"},{c:"South Africa",cc:"za"}
+];
+const TOTAL=10;
+let score=0, round=0, used=new Set(), current=null;
+
+function flagUrl(cc){return `https://flagcdn.com/w640/${cc}.png`}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function next(){
+  if(round>=TOTAL){end();return}
+  round++;
+  document.getElementById('score').textContent=`Score: ${score} · Round ${round}/${TOTAL}`;
+  document.getElementById('bar').style.width=`${(round-1)/TOTAL*100}%`;
+  let pool=COUNTRIES.filter(x=>!used.has(x.cc));
+  if(pool.length<4){used.clear();pool=COUNTRIES.slice()}
+  current=pool[Math.floor(Math.random()*pool.length)];
+  used.add(current.cc);
+  document.getElementById('flagImg').src=flagUrl(current.cc);
+  const wrong=shuffle(COUNTRIES.filter(x=>x.cc!==current.cc)).slice(0,3);
+  const opts=shuffle([current,...wrong]);
+  const box=document.getElementById('opts');
+  box.innerHTML='';
+  opts.forEach(o=>{
+    const b=document.createElement('button');
+    b.className='opt';
+    b.textContent=o.c;
+    b.onclick=()=>choose(b,o.cc===current.cc);
+    box.appendChild(b);
+  });
+}
+function choose(btn,ok){
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  if(ok){score++;btn.classList.add('correct')}
+  else{btn.classList.add('wrong');
+    document.querySelectorAll('.opt').forEach(b=>{if(b.textContent===current.c)b.classList.add('correct')})}
+  setTimeout(next,900);
+}
+function end(){
+  document.getElementById('game').style.display='none';
+  const r=document.getElementById('result');
+  r.style.display='flex';
+  document.getElementById('finalTitle').textContent=score>=8?'World Cup Champion!':score>=5?'Solid knowledge':'Keep practicing';
+  document.getElementById('finalScore').textContent=`You scored ${score} / ${TOTAL}`;
+  document.getElementById('bar').style.width='100%';
+}
+document.getElementById('replay').onclick=()=>{score=0;round=0;used.clear();document.getElementById('result').style.display='none';document.getElementById('game').style.display='flex';next()};
+next();
+</script>
+</body>
+</html>
